@@ -15,6 +15,9 @@ from app.repositories.applicant_repository import ApplicantRepository
 from app.repositories.application_repository import ApplicationRepository
 from app.repositories.audit_repository import AuditRepository
 from app.repositories.document_repository import DocumentRepository
+from app.services.application_line_requirements import APPLICATION_REQUIRED_LINE_KEYS_SET
+
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
 class DocumentService:
@@ -47,9 +50,23 @@ class DocumentService:
         user: User,
         application_id: int,
         document_type: DocumentType,
+        application_line_key: str,
+        is_signed: bool,
         file: UploadFile,
     ) -> Document:
         owned_application_id = self._resolve_owned_application(user, application_id)
+
+        normalized_line_key = application_line_key.strip()
+        if normalized_line_key not in APPLICATION_REQUIRED_LINE_KEYS_SET:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Unsupported application_line_key: {normalized_line_key}",
+            )
+        if not is_signed:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only signed documents are allowed for application lines",
+            )
 
         suffix = Path(file.filename or "document").suffix.lower()
         stored_filename = f"{uuid4().hex}{suffix}"
@@ -57,9 +74,20 @@ class DocumentService:
         upload_path.mkdir(parents=True, exist_ok=True)
         target_path = upload_path / stored_filename
 
+        total_bytes = 0
         with target_path.open("wb") as out_file:
-            content = file.file.read()
-            out_file.write(content)
+            while True:
+                chunk = file.file.read(1024 * 1024)
+                if not chunk:
+                    break
+                total_bytes += len(chunk)
+                if total_bytes > MAX_UPLOAD_BYTES:
+                    target_path.unlink(missing_ok=True)
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="File size exceeds 10 MB limit",
+                    )
+                out_file.write(chunk)
 
         document = Document(
             application_id=owned_application_id,
@@ -67,6 +95,8 @@ class DocumentService:
             original_filename=file.filename or "document",
             stored_filename=stored_filename,
             content_type=file.content_type or "application/octet-stream",
+            application_line_key=normalized_line_key,
+            is_signed=is_signed,
         )
         created = self.document_repository.create(document)
 
@@ -79,6 +109,8 @@ class DocumentService:
                 details={
                     "application_id": owned_application_id,
                     "document_type": document_type.value,
+                    "application_line_key": normalized_line_key,
+                    "is_signed": is_signed,
                     "stored_filename": stored_filename,
                 },
             )

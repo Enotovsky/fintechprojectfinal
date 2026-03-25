@@ -15,6 +15,8 @@ router = APIRouter()
 def upload_document(
     application_id: int = Form(...),
     document_type: DocumentType = Form(...),
+    application_line_key: str = Form(...),
+    is_signed: bool = Form(...),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles(UserRole.APPLICANT)),
@@ -24,6 +26,8 @@ def upload_document(
         user=current_user,
         application_id=application_id,
         document_type=document_type,
+        application_line_key=application_line_key,
+        is_signed=is_signed,
         file=file,
     )
     return DocumentResponse.model_validate(document)

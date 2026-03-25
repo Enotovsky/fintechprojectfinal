@@ -14,4 +14,6 @@ class DocumentResponse(BaseModel):
     original_filename: str
     stored_filename: str
     content_type: str
+    application_line_key: str
+    is_signed: bool
     created_at: datetime

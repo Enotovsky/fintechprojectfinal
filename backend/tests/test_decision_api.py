@@ -8,6 +8,7 @@ from app.core.security import get_password_hash
 from app.ml.train_model import train_and_save_model
 from app.models.enums import UserRole
 from app.models.user import User
+from app.services.application_line_requirements import APPLICATION_REQUIRED_LINE_KEYS
 
 
 def _auth_headers(token: str) -> dict[str, str]:
@@ -42,14 +43,28 @@ def _register_and_prepare_applicant(client: TestClient) -> tuple[str, int]:
         "requested_amount": 12000,
         "requested_term_months": 24,
         "income": 4000,
+        "other_income": 500,
         "expenses": 1400,
+        "housing_cost": 600,
+        "monthly_debt_payments": 350,
         "existing_loans_count": 1,
         "delinquency_count": 0,
         "prior_defaults_count": 0,
         "credit_history_length_months": 48,
         "average_payment_delay_days": 3,
         "bureau_score_mock": 700,
+        "job_tenure_months": 42,
+        "banking_relationship_months": 60,
+        "collateral_value": 18000,
+        "has_guarantor": True,
+        "loan_purpose": "AUTO",
+        "education_level": "BACHELOR",
         "repeated_application_flag": False,
+        "passport_series": "4510",
+        "passport_number": "123456",
+        "passport_issued_by": "MVD Moscow",
+        "passport_issued_date": "2018-05-20",
+        "passport_department_code": "770-001",
     }
     create_app_response = client.post(
         "/api/v1/applications/me",
@@ -59,13 +74,19 @@ def _register_and_prepare_applicant(client: TestClient) -> tuple[str, int]:
     assert create_app_response.status_code == 200
     app_id = create_app_response.json()["id"]
 
-    upload_response = client.post(
-        "/api/v1/documents/me/upload",
-        headers=_auth_headers(token),
-        data={"application_id": str(app_id), "document_type": "PASSPORT"},
-        files={"file": ("passport.txt", b"passport-content", "text/plain")},
-    )
-    assert upload_response.status_code == 200
+    for line_key in APPLICATION_REQUIRED_LINE_KEYS:
+        upload_response = client.post(
+            "/api/v1/documents/me/upload",
+            headers=_auth_headers(token),
+            data={
+                "application_id": str(app_id),
+                "document_type": "OTHER",
+                "application_line_key": line_key,
+                "is_signed": "true",
+            },
+            files={"file": (f"{line_key}.txt", b"signed-content", "text/plain")},
+        )
+        assert upload_response.status_code == 200
 
     return token, app_id
 
@@ -149,7 +170,7 @@ def test_admin_can_open_application_detail_and_set_manual_decision(
     assert detail_response.status_code == 200
     detail = detail_response.json()
     assert detail["application"]["id"] == app_id
-    assert len(detail["documents"]) == 1
+    assert len(detail["documents"]) == len(APPLICATION_REQUIRED_LINE_KEYS)
 
     manual_response = client.post(
         f"/api/v1/decisions/manual/{app_id}",

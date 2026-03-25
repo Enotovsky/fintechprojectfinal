@@ -7,6 +7,8 @@ import {
   AuditLogView,
   Decision,
   DocumentRecord,
+  EducationLevel,
+  LoanPurpose,
   TokenResponse,
 } from "@/lib/types";
 
@@ -33,14 +35,28 @@ export interface ApplicationPayload {
   requested_amount: number;
   requested_term_months: number;
   income: number;
+  other_income: number;
   expenses: number;
+  housing_cost: number;
+  monthly_debt_payments: number;
   existing_loans_count: number;
   delinquency_count: number;
   prior_defaults_count: number;
   credit_history_length_months: number;
   average_payment_delay_days: number;
   bureau_score_mock: number;
+  job_tenure_months: number;
+  banking_relationship_months: number;
+  collateral_value: number;
+  has_guarantor: boolean;
+  loan_purpose: LoanPurpose;
+  education_level: EducationLevel;
   repeated_application_flag: boolean;
+  passport_series: string;
+  passport_number: string;
+  passport_issued_by: string;
+  passport_issued_date: string;
+  passport_department_code: string;
 }
 
 export const authApi = {
@@ -113,11 +129,15 @@ export const documentApi = {
   upload: async (payload: {
     applicationId: number;
     documentType: DocumentRecord["document_type"];
+    applicationLineKey: string;
+    isSigned: boolean;
     file: File;
   }): Promise<DocumentRecord> => {
     const formData = new FormData();
     formData.append("application_id", String(payload.applicationId));
     formData.append("document_type", payload.documentType);
+    formData.append("application_line_key", payload.applicationLineKey);
+    formData.append("is_signed", String(payload.isSigned));
     formData.append("file", payload.file);
 
     const response = await api.post<DocumentRecord>("/documents/me/upload", formData, {

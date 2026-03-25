@@ -14,6 +14,7 @@ from app.repositories.application_repository import ApplicationRepository
 from app.repositories.audit_repository import AuditRepository
 from app.repositories.document_repository import DocumentRepository
 from app.schemas.application import ApplicationCreate, ApplicationUpdate
+from app.services.application_line_requirements import APPLICATION_REQUIRED_LINE_KEYS_SET
 
 
 class ApplicationService:
@@ -100,6 +101,21 @@ class ApplicationService:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="At least one document must be uploaded before submission",
+            )
+
+        signed_line_keys = {
+            document.application_line_key
+            for document in documents
+            if document.is_signed and document.application_line_key in APPLICATION_REQUIRED_LINE_KEYS_SET
+        }
+        missing_line_keys = APPLICATION_REQUIRED_LINE_KEYS_SET.difference(signed_line_keys)
+        if missing_line_keys:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "message": "Signed documents are required for each application line before submission",
+                    "missing_line_keys": sorted(missing_line_keys),
+                },
             )
 
         application.status = ApplicationStatus.SUBMITTED

@@ -27,6 +27,7 @@ node_modules/
 .next/
 out/
 coverage/
+*.tsbuildinfo
 
 # Artifacts and uploads
 backend/app/ml/artifacts/*.joblib

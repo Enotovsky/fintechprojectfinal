@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+from datetime import date
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -11,7 +12,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app.core.security import get_password_hash
 from app.db.base import Base
-from app.db.session import engine, SessionLocal
+from app.db.session import SessionLocal, engine
 from app.models.applicant import Applicant
 from app.models.application import Application
 from app.models.audit_log import AuditLog
@@ -74,14 +75,28 @@ def seed(db: Session) -> None:
         requested_amount=12000,
         requested_term_months=24,
         income=3500,
+        other_income=450,
         expenses=1300,
+        housing_cost=550,
+        monthly_debt_payments=260,
         existing_loans_count=1,
         delinquency_count=0,
         prior_defaults_count=0,
         credit_history_length_months=40,
         average_payment_delay_days=3,
         bureau_score_mock=710,
+        job_tenure_months=38,
+        banking_relationship_months=56,
+        collateral_value=17500,
+        has_guarantor=True,
+        loan_purpose="AUTO",
+        education_level="BACHELOR",
         repeated_application_flag=False,
+        passport_series="4510",
+        passport_number="123456",
+        passport_issued_by="MVD Moscow",
+        passport_issued_date=date(2018, 5, 20),
+        passport_department_code="770-001",
     )
     db.add(application)
     db.commit()

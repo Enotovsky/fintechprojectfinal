@@ -4,6 +4,22 @@ export type ApplicationStatus = "DRAFT" | "SUBMITTED" | "UNDER_REVIEW" | "DECIDE
 export type DecisionType = "APPROVE" | "REJECT" | "MANUAL_REVIEW";
 export type DocumentType = "PASSPORT" | "BANK_STATEMENT" | "INCOME_PROOF" | "OTHER";
 export type RiskBand = "LOW" | "MEDIUM" | "HIGH";
+export type LoanPurpose =
+  | "PERSONAL"
+  | "AUTO"
+  | "MORTGAGE"
+  | "EDUCATION"
+  | "BUSINESS"
+  | "MEDICAL"
+  | "OTHER";
+export type EducationLevel =
+  | "NONE"
+  | "SECONDARY"
+  | "VOCATIONAL"
+  | "BACHELOR"
+  | "MASTER"
+  | "DOCTORATE"
+  | "OTHER";
 
 export interface UserPublic {
   id: number;
@@ -39,14 +55,28 @@ export interface Application {
   requested_amount: number;
   requested_term_months: number;
   income: number;
+  other_income: number;
   expenses: number;
+  housing_cost: number;
+  monthly_debt_payments: number;
   existing_loans_count: number;
   delinquency_count: number;
   prior_defaults_count: number;
   credit_history_length_months: number;
   average_payment_delay_days: number;
   bureau_score_mock: number;
+  job_tenure_months: number;
+  banking_relationship_months: number;
+  collateral_value: number;
+  has_guarantor: boolean;
+  loan_purpose: LoanPurpose;
+  education_level: EducationLevel;
   repeated_application_flag: boolean;
+  passport_series: string;
+  passport_number: string;
+  passport_issued_by: string;
+  passport_issued_date: string;
+  passport_department_code: string;
   created_at: string;
   updated_at: string;
   submitted_at: string | null;
@@ -88,6 +118,8 @@ export interface DocumentRecord {
   original_filename: string;
   stored_filename: string;
   content_type: string;
+  application_line_key: string;
+  is_signed: boolean;
   created_at: string;
 }
 
